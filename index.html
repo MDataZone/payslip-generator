@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payslip Generator</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f4f5f7;
+    color: #1a1a1a;
+    font-size: 14px;
+  }
+
+  #app {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ---------- Editor ---------- */
+  #editor {
+    background: #ffffff;
+    border-right: 1px solid #e4e6ea;
+    padding: 16px;
+    overflow-y: auto;
+    max-height: 100vh;
+  }
+  #editor h1 {
+    font-size: 18px;
+    margin: 0 0 4px;
+    letter-spacing: 0.02em;
+  }
+  #editor .sub {
+    color: #64707c;
+    font-size: 12px;
+    margin-bottom: 16px;
+  }
+  #editor details {
+    border: 1px solid #e4e6ea;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    background: #fafbfc;
+  }
+  #editor details[open] { background: #ffffff; }
+  #editor summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 4px 0;
+    user-select: none;
+  }
+  #editor .field {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 6px 8px;
+    align-items: center;
+    margin: 6px 0;
+  }
+  #editor label { color: #4b5563; font-size: 12px; }
+  #editor input[type=text],
+  #editor input[type=number],
+  #editor input[type=month],
+  #editor input[type=date],
+  #editor input[type=file],
+  #editor textarea,
+  #editor select {
+    width: 100%;
+    padding: 5px 7px;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #fff;
+  }
+  #editor input[type=number] { text-align: right; }
+  #editor button {
+    padding: 6px 10px;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+  }
+  #editor button.primary {
+    background: #1f2937;
+    color: white;
+    border-color: #1f2937;
+  }
+  #editor button:hover { background: #f3f4f6; }
+  #editor button.primary:hover { background: #111827; }
+  #editor .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 16px;
+    padding: 8px;
+    background: #f9fafb;
+    border-radius: 6px;
+    border: 1px solid #e4e6ea;
+  }
+  #editor .row-item {
+    display: grid;
+    grid-template-columns: 22px 1fr 100px 20px;
+    gap: 6px;
+    align-items: center;
+    margin: 4px 0;
+  }
+  #editor .row-item input[type=text],
+  #editor .row-item input[type=number] {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  #editor .row-item .reset {
+    color: #9ca3af;
+    cursor: pointer;
+    text-align: center;
+    font-size: 14px;
+    visibility: hidden;
+    user-select: none;
+  }
+  #editor .row-item.overridden .reset { visibility: visible; color: #d97706; }
+  #editor .row-item.auto input[type=number] { background: #f9fafb; }
+  #editor .row-item.overridden input[type=number] { background: #fff7ed; }
+  #editor .row-item .delete {
+    color: #b91c1c;
+    cursor: pointer;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1;
+    user-select: none;
+  }
+  #editor .add-row {
+    display: block;
+    margin: 6px 0 4px 28px;
+    padding: 3px 8px;
+    font-size: 11px;
+    color: #4b5563;
+    background: transparent;
+    border: 1px dashed #d1d5db;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  #editor .add-row:hover { background: #f9fafb; color: #1f2937; border-color: #9ca3af; }
+  #editor .add-row.add-section {
+    margin-left: 0;
+    border-style: solid;
+    color: #1f2937;
+    font-weight: 600;
+  }
+  #editor .group-box {
+    border: 1px solid #e4e6ea;
+    border-radius: 5px;
+    padding: 8px 10px;
+    margin: 8px 0;
+    background: #ffffff;
+  }
+  #editor .group-box.disabled { background: #f9fafb; opacity: 0.65; }
+  #editor .group-header {
+    display: grid;
+    grid-template-columns: 22px 1fr 1fr 22px 20px;
+    gap: 6px;
+    align-items: center;
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+    border-bottom: 1px dashed #d1d5db;
+  }
+  #editor .group-header input[type=text] {
+    font-size: 12px;
+    padding: 4px 6px;
+    font-weight: 600;
+  }
+  #editor .group-header .delete {
+    color: #b91c1c;
+    cursor: pointer;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1;
+    user-select: none;
+  }
+  #editor .group-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64707c;
+    margin: 12px 0 4px;
+    font-weight: 600;
+  }
+  #toast {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    background: #1f2937;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ---------- Payslip card ---------- */
+  #preview {
+    padding: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow-y: auto;
+    max-height: 100vh;
+  }
+  #payslip {
+    background: #ffffff;
+    width: 100%;
+    max-width: 440px;
+    padding: 28px 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    font-family: Georgia, "Times New Roman", serif;
+    color: #000;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .ps-head {
+    text-align: center;
+    padding-bottom: 8px;
+  }
+  .ps-logo {
+    max-width: 130px;
+    max-height: 60px;
+    display: block;
+    margin: 0 auto 8px;
+    object-fit: contain;
+  }
+  .ps-company {
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .ps-title {
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    margin-top: 6px;
+  }
+  .ps-emp {
+    margin: 16px 0 12px;
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 2px 12px;
+  }
+  .ps-emp dt { color: #000; }
+  .ps-emp dd { margin: 0; }
+  .ps-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .ps-table td { padding: 2px 0; }
+  .ps-table td:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    min-width: 80px;
+  }
+  .ps-sub td {
+    border-top: 1px solid #000;
+    font-weight: 700;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  .ps-net td {
+    border-top: 2px solid #000;
+    border-bottom: 2px double #000;
+    font-weight: 700;
+    padding: 5px 0;
+    font-size: 13px;
+  }
+  .ps-foot {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: end;
+  }
+  .ps-sig-line {
+    border-bottom: 1px dotted #000;
+    height: 24px;
+  }
+  .ps-sig-caption {
+    text-align: center;
+    font-size: 11px;
+    color: #444;
+    margin-top: 2px;
+  }
+  .ps-date {
+    text-align: right;
+    font-size: 11px;
+    padding-bottom: 2px;
+  }
+
+  /* ---------- Print ---------- */
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    body { background: #fff; padding: 15mm 0; height: auto; }
+    #editor, #toast { display: none !important; }
+    #app { display: block; }
+    #preview {
+      padding: 0;
+      display: block;
+      max-height: none;
+      overflow: visible;
+    }
+    #payslip {
+      box-shadow: none;
+      padding: 0;
+      max-width: 105mm;
+      margin: 0 auto;
+    }
+    .ps-logo { max-height: 60px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="editor"></aside>
+  <main id="preview">
+    <section id="payslip"></section>
+  </main>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// ============================================================
+// Constants
+// ============================================================
+const LINE_DEFS = [
+  { id: 'basicSalary',      group: 'earning',   defaultLabel: 'Regular Basic Salary',     formula: null,          auto: false },
+  { id: 'fixedAllowance',   group: 'earning',   defaultLabel: 'Fixed Allowance',          formula: null,          auto: false },
+  { id: 'mealCost',         group: 'allowance', defaultLabel: 'Meal Cost Reimbursement',  formula: null,          auto: false },
+  { id: 'projectAllowance', group: 'allowance', defaultLabel: 'Project P. Allowance',     formula: null,          auto: false },
+  { id: 'specialLiving',    group: 'allowance', defaultLabel: 'Special Living Allowance', formula: null,          auto: false },
+  { id: 'specialAllowance', group: 'allowance', defaultLabel: 'Special Allowance',        formula: null,          auto: false },
+  { id: 'epf12',            group: 'benefit',   defaultLabel: 'EPF {epfEmployer}%',       formula: 'epfEmployer', auto: true  },
+  { id: 'etf3',             group: 'benefit',   defaultLabel: 'ETF {etf}%',               formula: 'etf',         auto: true  },
+  { id: 'apitAdd',          group: 'benefit',   defaultLabel: 'APIT',                     formula: null,          auto: false },
+  { id: 'epf8',             group: 'deduction', defaultLabel: 'EPF {epfEmployee}%',       formula: 'epfEmployee', auto: true  },
+  { id: 'apitDeduct',       group: 'deduction', defaultLabel: 'APIT',                     formula: null,          auto: false },
+  { id: 'welfare',          group: 'deduction', defaultLabel: 'Welfare Deduction',        formula: null,          auto: false },
+  { id: 'misc',             group: 'deduction', defaultLabel: 'Miscellaneous',            formula: null,          auto: false },
+];
+
+const SUBTOTAL_KEY = {
+  earning:   'totalForEpf',
+  allowance: 'currentMonth',
+  benefit:   'grossAndBenefits',
+  deduction: 'totalDeductions',
+};
+
+function makeDefaultGroups() {
+  return [
+    { id: 'earning',   label: 'Earnings',    subtotalLabel: 'Total Salary for EPF',      enabled: true, subtotalEnabled: true, builtin: true },
+    { id: 'allowance', label: 'Allowances',  subtotalLabel: 'Current Month Salary',      enabled: true, subtotalEnabled: true, builtin: true },
+    { id: 'benefit',   label: 'Benefits',    subtotalLabel: 'Gross Salary and Benefits', enabled: true, subtotalEnabled: true, builtin: true },
+    { id: 'deduction', label: 'Deductions',  subtotalLabel: 'Total Deductions',          enabled: true, subtotalEnabled: true, builtin: true },
+  ];
+}
+
+const DEFAULT_LOGO = 'https://mdatazone.com/wp-content/uploads/2019/10/mdatazLogoW.png';
+const DEFAULT_COMPANY = 'MDATA ZONE SA (PVT) LTD';
+const DEFAULT_RATES = { epfEmployer: 12, etf: 3, epfEmployee: 8, apit: 0 };
+
+const MONTHS_LONG = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// ============================================================
+// State
+// ============================================================
+let state = null;
+
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function renderLabelTemplate(tpl, rates) {
+  return tpl.replace(/\{(\w+)\}/g, (_, key) => rates[key] ?? '');
+}
+
+function makeDefaultLines(rates) {
+  return LINE_DEFS.map(def => ({
+    id: def.id,
+    group: def.group,
+    label: renderLabelTemplate(def.defaultLabel, rates),
+    amount: 0,
+    enabled: true,
+    overridden: false,
+    auto: def.auto,
+  }));
+}
+
+function makeDefaultState() {
+  const now = new Date();
+  const rates = { ...DEFAULT_RATES };
+  return {
+    header: {
+      logoSrc: DEFAULT_LOGO,
+      companyName: DEFAULT_COMPANY,
+      month: now.getMonth() + 1,
+      year: now.getFullYear(),
+      generatedDate: todayIso(),
+    },
+    employee: { epfNo: '', name: '', designation: '' },
+    groups: makeDefaultGroups(),
+    netLabel: 'Net Salary/Bank',
+    lines: makeDefaultLines(rates),
+    rates,
+  };
+}
+
+// ============================================================
+// Formatting helpers
+// ============================================================
+const NUM_FMT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+function fmtAmount(n) {
+  if (n === null || n === undefined || Number.isNaN(n) || !n) return '-';
+  return NUM_FMT.format(Math.round(n));
+}
+function fmtMonthYear(m, y) {
+  return `${MONTHS_LONG[(m - 1) % 12]} ${y}`;
+}
+function fmtShortDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return `${String(dt.getDate()).padStart(2,'0')}-${MONTHS_SHORT[dt.getMonth()]}-${String(dt.getFullYear()).slice(-2)}`;
+}
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function setPath(obj, path, val) {
+  const parts = path.split('.');
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) cur = cur[parts[i]];
+  cur[parts[parts.length - 1]] = val;
+}
+function getPath(obj, path) {
+  return path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+}
+
+// ============================================================
+// Calculations
+// ============================================================
+function sumGroup(st, group) {
+  const g = st.groups.find(x => x.id === group);
+  if (!g || !g.enabled) return 0;
+  return st.lines
+    .filter(r => r.group === group && r.enabled)
+    .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+}
+
+function recalc(st) {
+  // First pass: compute totalForEpf from enabled earning rows only (auto rows depend on it).
+  const totalForEpf = sumGroup(st, 'earning');
+  // Second pass: fill auto row amounts (unless overridden).
+  for (const row of st.lines) {
+    const def = LINE_DEFS.find(d => d.id === row.id);
+    if (def && def.auto && !row.overridden) {
+      const rate = Number(st.rates[def.formula] ?? 0);
+      row.amount = Math.round((totalForEpf * rate) / 100);
+    }
+  }
+  const currentMonth = totalForEpf + sumGroup(st, 'allowance');
+  const grossAndBenefits = currentMonth + sumGroup(st, 'benefit');
+  const totalDeductions = sumGroup(st, 'deduction');
+  return {
+    totalForEpf,
+    currentMonth,
+    grossAndBenefits,
+    totalDeductions,
+    net: currentMonth - totalDeductions,
+  };
+}
+
+// ============================================================
+// Payslip render
+// ============================================================
+function renderPayslip() {
+  const totals = recalc(state);
+  const el = document.getElementById('payslip');
+  const h = state.header;
+  const e = state.employee;
+
+  const rowsHtml = [];
+  for (const group of state.groups) {
+    if (!group.enabled) continue;
+    const groupRows = state.lines.filter(r => r.group === group.id && r.enabled);
+    if (groupRows.length === 0 && !group.subtotalEnabled) continue;
+    for (const r of groupRows) {
+      rowsHtml.push(`<tr><td>${escapeHtml(r.label)}</td><td>${fmtAmount(r.amount)}</td></tr>`);
+    }
+    if (group.subtotalEnabled) {
+      const subtotalValue = group.builtin
+        ? totals[SUBTOTAL_KEY[group.id]]
+        : groupRows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      rowsHtml.push(
+        `<tr class="ps-sub"><td>${escapeHtml(group.subtotalLabel)}</td><td>${fmtAmount(subtotalValue)}</td></tr>`
+      );
+    }
+  }
+  rowsHtml.push(`<tr class="ps-net"><td>${escapeHtml(state.netLabel)}</td><td>${fmtAmount(totals.net)}</td></tr>`);
+
+  el.innerHTML = `
+    <div class="ps-head">
+      ${h.logoSrc ? `<img class="ps-logo" src="${escapeHtml(h.logoSrc)}" alt="logo" onerror="this.style.display='none'">` : ''}
+      <div class="ps-company">${escapeHtml(h.companyName)}</div>
+      <div class="ps-title">PAY SLIP ${fmtMonthYear(h.month, h.year)}</div>
+    </div>
+    <dl class="ps-emp">
+      <dt>Name</dt><dd>: ${escapeHtml(e.name)}</dd>
+      <dt>Designation</dt><dd>: ${escapeHtml(e.designation)}</dd>
+      <dt>EMP No.</dt><dd>: ${escapeHtml(e.epfNo)}</dd>
+    </dl>
+    <table class="ps-table"><tbody>${rowsHtml.join('')}</tbody></table>
+    <div class="ps-foot">
+      <div>
+        <div class="ps-sig-line"></div>
+        <div class="ps-sig-caption">Signature</div>
+      </div>
+      <div class="ps-date">${fmtShortDate(h.generatedDate)}</div>
+    </div>
+  `;
+}
+
+// ============================================================
+// Editor render
+// ============================================================
+function renderEditor() {
+  const el = document.getElementById('editor');
+  const h = state.header;
+  const e = state.employee;
+  const r = state.rates;
+  const monthValue = `${String(h.year).padStart(4,'0')}-${String(h.month).padStart(2,'0')}`;
+
+  el.innerHTML = `
+    <h1>Payslip Generator</h1>
+    <div class="sub">Ctrl+P (or the Print button) prints just the payslip. Data lives in your browser (IndexedDB).</div>
+
+    <div class="toolbar">
+      <button class="primary" data-action="print">Print (Ctrl+P)</button>
+      <button data-action="save-employee">Save Employee</button>
+      <button data-action="save-payslip">Save Payslip</button>
+      <button data-action="export">Export DB</button>
+      <button data-action="import">Import DB</button>
+      <button data-action="reset">Reset Form</button>
+    </div>
+
+    <details open>
+      <summary>Header</summary>
+      <div class="field"><label>Month</label>
+        <input type="month" data-bind="header.monthYear" value="${escapeHtml(monthValue)}">
+      </div>
+      <div class="field"><label>Company</label>
+        <input type="text" data-bind="header.companyName" value="${escapeHtml(h.companyName)}">
+      </div>
+      <div class="field"><label>Generated Date</label>
+        <input type="date" data-bind="header.generatedDate" value="${escapeHtml(h.generatedDate)}">
+      </div>
+      <div class="field"><label>Logo URL</label>
+        <input type="text" data-bind="header.logoSrc" value="${escapeHtml(h.logoSrc)}">
+      </div>
+      <div class="field"><label>Logo file</label>
+        <input type="file" accept="image/*" data-action="logo-file">
+      </div>
+    </details>
+
+    <details open>
+      <summary>Employee</summary>
+      <div class="field"><label>EMP No.</label>
+        <input type="text" data-bind="employee.epfNo" data-action="lookup-employee" value="${escapeHtml(e.epfNo)}" placeholder="Type + Tab to auto-fill">
+      </div>
+      <div class="field"><label>Name</label>
+        <input type="text" data-bind="employee.name" value="${escapeHtml(e.name)}">
+      </div>
+      <div class="field"><label>Designation</label>
+        <input type="text" data-bind="employee.designation" value="${escapeHtml(e.designation)}">
+      </div>
+      <div class="field"><label>History</label>
+        <select data-action="load-payslip">
+          <option value="">— Load past payslip —</option>
+        </select>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Line items</summary>
+      ${state.groups.map(g => `
+        <div class="group-box${g.enabled ? '' : ' disabled'}">
+          <div class="group-header">
+            <input type="checkbox" data-group="${g.id}" data-group-field="enabled" ${g.enabled ? 'checked' : ''} title="Enable section">
+            <input type="text" data-group="${g.id}" data-group-field="label" value="${escapeHtml(g.label)}" placeholder="Section name" title="Section name">
+            <input type="text" data-group="${g.id}" data-group-field="subtotalLabel" value="${escapeHtml(g.subtotalLabel)}" placeholder="Subtotal label" title="Subtotal label">
+            <input type="checkbox" data-group="${g.id}" data-group-field="subtotalEnabled" ${g.subtotalEnabled ? 'checked' : ''} title="Show subtotal row">
+            ${g.builtin ? '<span></span>' : `<span class="delete" data-group="${g.id}" data-action="delete-group" title="Delete section">&times;</span>`}
+          </div>
+          ${state.lines.filter(x => x.group === g.id).map(row => {
+            const cls = `row-item${row.auto ? ' auto' : ''}${row.overridden ? ' overridden' : ''}`;
+            const trailing = row.custom
+              ? `<span class="delete" data-line="${row.id}" data-action="delete-row" title="Delete row">&times;</span>`
+              : `<span class="reset" data-line="${row.id}" data-action="reset-override" title="Reset to formula">&#x21BA;</span>`;
+            return `
+              <div class="${cls}">
+                <input type="checkbox" data-line="${row.id}" data-line-field="enabled" ${row.enabled ? 'checked' : ''} title="Include in payslip">
+                <input type="text"     data-line="${row.id}" data-line-field="label"   value="${escapeHtml(row.label)}">
+                <input type="number"   data-line="${row.id}" data-line-field="amount"  value="${row.amount || ''}" step="0.01">
+                ${trailing}
+              </div>
+            `;
+          }).join('')}
+          <button class="add-row" data-action="add-row" data-group="${g.id}">+ Add row</button>
+        </div>
+      `).join('')}
+      <button class="add-row add-section" data-action="add-group">+ Add section</button>
+      <div class="field" style="margin-top: 12px;">
+        <label>Net label</label>
+        <input type="text" data-bind="netLabel" value="${escapeHtml(state.netLabel)}">
+      </div>
+    </details>
+
+    <details>
+      <summary>Rates (%)</summary>
+      <div class="field"><label>EPF Employer</label>
+        <input type="number" data-bind="rates.epfEmployer" value="${r.epfEmployer}" step="0.01">
+      </div>
+      <div class="field"><label>ETF</label>
+        <input type="number" data-bind="rates.etf" value="${r.etf}" step="0.01">
+      </div>
+      <div class="field"><label>EPF Employee</label>
+        <input type="number" data-bind="rates.epfEmployee" value="${r.epfEmployee}" step="0.01">
+      </div>
+      <div class="field"><label>APIT</label>
+        <input type="number" data-bind="rates.apit" value="${r.apit}" step="0.01">
+      </div>
+      <div class="field"><label></label>
+        <button data-action="sync-labels">Sync auto-row labels to current rates</button>
+      </div>
+    </details>
+  `;
+
+  // Populate past-payslip dropdown for current employee.
+  if (e.epfNo) {
+    listPayslipsByEmployee(e.epfNo).then(list => {
+      const sel = document.querySelector('[data-action="load-payslip"]');
+      if (!sel) return;
+      list
+        .sort((a, b) => (b.year - a.year) || (b.month - a.month))
+        .forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = `${fmtMonthYear(p.month, p.year)} — saved ${new Date(p.savedAt).toLocaleDateString()}`;
+          sel.appendChild(opt);
+        });
+    }).catch(() => {});
+  }
+}
+
+function renderAll() {
+  recalc(state);
+  renderEditor();
+  renderPayslip();
+}
+
+// ============================================================
+// Event wiring
+// ============================================================
+function wire() {
+  const editor = document.getElementById('editor');
+  editor.addEventListener('input', onFormEvent);
+  editor.addEventListener('change', onFormEvent);
+  editor.addEventListener('click', onClick);
+}
+
+function onFormEvent(ev) {
+  const t = ev.target;
+  const isChange = ev.type === 'change';
+
+  // Line-item edits
+  if (t.dataset.line) {
+    const row = state.lines.find(x => x.id === t.dataset.line);
+    if (!row) return;
+    const field = t.dataset.lineField;
+    if (field === 'enabled') {
+      row.enabled = t.checked;
+      renderPayslip();
+    } else if (field === 'label') {
+      row.label = t.value;
+      renderPayslip();
+    } else if (field === 'amount') {
+      row.amount = Number(t.value) || 0;
+      if (row.auto) {
+        row.overridden = true;
+        const container = t.closest('.row-item');
+        if (container) container.classList.add('overridden');
+      }
+      renderPayslip();
+    }
+    return;
+  }
+
+  // Group-level edits (section enable, label, subtotal label, subtotal enable)
+  if (t.dataset.group && t.dataset.groupField) {
+    const g = state.groups.find(x => x.id === t.dataset.group);
+    if (!g) return;
+    const field = t.dataset.groupField;
+    if (field === 'enabled' || field === 'subtotalEnabled') {
+      g[field] = t.checked;
+      if (field === 'enabled') {
+        const box = t.closest('.group-box');
+        if (box) box.classList.toggle('disabled', !t.checked);
+      }
+    } else {
+      g[field] = t.value;
+    }
+    if (isChange) persistGroups();
+    renderPayslip();
+    return;
+  }
+
+  // Bound field edits
+  const bind = t.dataset.bind;
+  if (!bind) return;
+
+  if (bind === 'header.monthYear') {
+    const [y, m] = t.value.split('-');
+    state.header.year = Number(y);
+    state.header.month = Number(m);
+  } else {
+    const val = t.type === 'number' ? Number(t.value) : t.value;
+    setPath(state, bind, val);
+  }
+
+  // On blur / commit, sync auto-row labels if the rate changed.
+  if (isChange && bind.startsWith('rates.')) {
+    for (const row of state.lines) {
+      const def = LINE_DEFS.find(d => d.id === row.id);
+      if (def && def.auto) row.label = renderLabelTemplate(def.defaultLabel, state.rates);
+    }
+    persistSettings(bind);
+    renderAll();
+    return;
+  }
+
+  if (isChange) persistSettings(bind);
+  renderPayslip();
+}
+
+async function onClick(ev) {
+  const t = ev.target.closest('[data-action]');
+  if (!t) return;
+  const action = t.dataset.action;
+
+  switch (action) {
+    case 'print':
+      renderPayslip();
+      window.print();
+      break;
+    case 'save-employee':
+      await saveEmployeeFromState();
+      break;
+    case 'save-payslip':
+      await savePayslipFromState();
+      break;
+    case 'export':
+      await exportDb();
+      break;
+    case 'import':
+      importDb();
+      break;
+    case 'reset':
+      if (confirm('Reset the form? Saved data in the DB stays intact.')) {
+        state = makeDefaultState();
+        const settings = await getAllSettings();
+        applySettings(settings);
+        renderAll();
+      }
+      break;
+    case 'reset-override': {
+      const row = state.lines.find(x => x.id === t.dataset.line);
+      if (row) {
+        row.overridden = false;
+        renderAll();
+      }
+      break;
+    }
+    case 'add-row': {
+      const group = t.dataset.group;
+      if (!group) break;
+      const id = 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      state.lines.push({
+        id, group,
+        label: 'New item',
+        amount: 0,
+        enabled: true,
+        overridden: false,
+        auto: false,
+        custom: true,
+      });
+      renderAll();
+      break;
+    }
+    case 'delete-row': {
+      const idx = state.lines.findIndex(x => x.id === t.dataset.line);
+      if (idx >= 0) {
+        state.lines.splice(idx, 1);
+        renderAll();
+      }
+      break;
+    }
+    case 'add-group': {
+      const id = 'grp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      state.groups.push({
+        id,
+        label: 'New Section',
+        subtotalLabel: 'Subtotal',
+        enabled: true,
+        subtotalEnabled: true,
+        builtin: false,
+      });
+      await persistGroups();
+      renderAll();
+      break;
+    }
+    case 'delete-group': {
+      const gid = t.dataset.group;
+      const g = state.groups.find(x => x.id === gid);
+      if (!g || g.builtin) break;
+      if (!confirm(`Delete section "${g.label}" and all its rows?`)) break;
+      state.groups = state.groups.filter(x => x.id !== gid);
+      state.lines = state.lines.filter(l => l.group !== gid);
+      await persistGroups();
+      renderAll();
+      break;
+    }
+    case 'sync-labels':
+      for (const row of state.lines) {
+        const def = LINE_DEFS.find(d => d.id === row.id);
+        if (def && def.auto) row.label = renderLabelTemplate(def.defaultLabel, state.rates);
+      }
+      renderAll();
+      toast('Labels synced');
+      break;
+  }
+}
+
+// Delegated document-level handler for events that don't have `data-bind`
+// (file inputs, EPF lookup on blur, payslip history select).
+function wireDelegated() {
+  document.addEventListener('change', async (ev) => {
+    const t = ev.target;
+    const action = t?.dataset?.action;
+    if (!action) return;
+
+    if (action === 'logo-file') {
+      const f = t.files?.[0]; if (!f) return;
+      const url = await readFileAsDataURL(f);
+      state.header.logoSrc = url;
+      await putSetting('logo', url);
+      renderAll();
+    } else if (action === 'lookup-employee') {
+      const epfNo = String(t.value || '').trim();
+      if (!epfNo) return;
+      const rec = await getEmployee(epfNo);
+      if (rec) {
+        state.employee = { epfNo: rec.epfNo, name: rec.name || '', designation: rec.designation || '' };
+        if (Array.isArray(rec.groups) && rec.groups.length) state.groups = rec.groups;
+        if (rec.netLabel) state.netLabel = rec.netLabel;
+        if (rec.lineDefaults) {
+          state.lines = state.lines.filter(l => !l.custom);
+          const existingIds = new Set(state.lines.map(l => l.id));
+          for (const line of state.lines) {
+            const def = rec.lineDefaults[line.id];
+            if (def) {
+              line.enabled = !!def.enabled;
+              if (def.label) line.label = def.label;
+              if (!line.auto && typeof def.amount === 'number') line.amount = def.amount;
+            }
+          }
+          for (const [id, def] of Object.entries(rec.lineDefaults)) {
+            if (existingIds.has(id)) continue;
+            state.lines.push({
+              id,
+              group: def.group || 'earning',
+              label: def.label || 'Item',
+              amount: Number(def.amount) || 0,
+              enabled: !!def.enabled,
+              overridden: false,
+              auto: false,
+              custom: true,
+            });
+          }
+        }
+        renderAll();
+        toast(`Loaded ${rec.name || rec.epfNo}`);
+      }
+    } else if (action === 'load-payslip') {
+      const id = Number(t.value);
+      if (!id) return;
+      const rec = await getPayslip(id);
+      if (rec && rec.snapshot) {
+        state = rec.snapshot;
+        renderAll();
+        toast(`Loaded ${fmtMonthYear(state.header.month, state.header.year)}`);
+      }
+    }
+  });
+}
+
+function readFileAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+async function persistSettings(bind) {
+  const map = {
+    'header.companyName': 'companyName',
+    'header.logoSrc':     'logo',
+    'netLabel':           'netLabel',
+  };
+  const key = map[bind];
+  if (key) await putSetting(key, getPath(state, bind));
+  if (bind && bind.startsWith('rates.')) {
+    await putSetting('rates', { ...state.rates });
+  }
+}
+
+async function persistGroups() {
+  await putSetting('groups', JSON.parse(JSON.stringify(state.groups)));
+}
+
+// ============================================================
+// IndexedDB
+// ============================================================
+const DB_NAME = 'PayslipDB';
+const DB_VERSION = 1;
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('employees')) {
+        db.createObjectStore('employees', { keyPath: 'epfNo' });
+      }
+      if (!db.objectStoreNames.contains('payslips')) {
+        const s = db.createObjectStore('payslips', { keyPath: 'id', autoIncrement: true });
+        s.createIndex('by_epfNo', 'epfNo');
+        s.createIndex('by_yearmonth', ['year', 'month']);
+      }
+      if (!db.objectStoreNames.contains('settings')) {
+        db.createObjectStore('settings', { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function tx(stores, mode = 'readonly') {
+  const db = await openDb();
+  return db.transaction(stores, mode);
+}
+
+function idbReq(req) {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function getEmployee(epfNo)      { return idbReq((await tx('employees')).objectStore('employees').get(String(epfNo))); }
+async function putEmployee(rec)        { return idbReq((await tx('employees','readwrite')).objectStore('employees').put(rec)); }
+async function listEmployees()         { return idbReq((await tx('employees')).objectStore('employees').getAll()); }
+async function putPayslip(rec)         { return idbReq((await tx('payslips','readwrite')).objectStore('payslips').put(rec)); }
+async function getPayslip(id)          { return idbReq((await tx('payslips')).objectStore('payslips').get(Number(id))); }
+async function listAllPayslips()       { return idbReq((await tx('payslips')).objectStore('payslips').getAll()); }
+async function listPayslipsByEmployee(epfNo) {
+  const t = await tx('payslips');
+  return idbReq(t.objectStore('payslips').index('by_epfNo').getAll(String(epfNo)));
+}
+async function putSetting(key, value)  { return idbReq((await tx('settings','readwrite')).objectStore('settings').put({ key, value })); }
+async function listAllSettings()       { return idbReq((await tx('settings')).objectStore('settings').getAll()); }
+
+async function getAllSettings() {
+  const rows = await listAllSettings();
+  const out = {};
+  for (const r of rows) out[r.key] = r.value;
+  return out;
+}
+
+async function saveEmployeeFromState() {
+  const e = state.employee;
+  if (!e.epfNo) { alert('EMP No. is required to save an employee.'); return; }
+  const lineDefaults = {};
+  for (const l of state.lines) {
+    lineDefaults[l.id] = {
+      enabled: l.enabled,
+      label:   l.label,
+      amount:  l.auto ? 0 : (Number(l.amount) || 0),
+      group:   l.group,
+      custom:  !!l.custom,
+    };
+  }
+  await putEmployee({
+    epfNo: String(e.epfNo),
+    name: e.name || '',
+    designation: e.designation || '',
+    lineDefaults,
+    groups: JSON.parse(JSON.stringify(state.groups)),
+    netLabel: state.netLabel,
+    updatedAt: new Date().toISOString(),
+  });
+  toast(`Saved employee ${e.epfNo}`);
+}
+
+async function savePayslipFromState() {
+  const e = state.employee;
+  if (!e.epfNo) { alert('EMP No. is required to save a payslip.'); return; }
+  const snapshot = JSON.parse(JSON.stringify(state));
+  await putPayslip({
+    epfNo: String(e.epfNo),
+    month: state.header.month,
+    year:  state.header.year,
+    savedAt: new Date().toISOString(),
+    snapshot,
+  });
+  toast(`Saved payslip ${fmtMonthYear(state.header.month, state.header.year)}`);
+  renderEditor();
+}
+
+// ============================================================
+// Import / export
+// ============================================================
+async function exportDb() {
+  const [employees, payslips, settings] = await Promise.all([
+    listEmployees(),
+    listAllPayslips(),
+    listAllSettings(),
+  ]);
+  const bundle = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    employees, payslips, settings,
+  };
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `payslip-db-${todayIso()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+  toast(`Exported ${employees.length} employees, ${payslips.length} payslips`);
+}
+
+function importDb() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = async () => {
+    const f = input.files?.[0];
+    if (!f) return;
+    let bundle;
+    try { bundle = JSON.parse(await f.text()); }
+    catch { alert('Invalid JSON file.'); return; }
+    if (!bundle || !Array.isArray(bundle.employees) || !Array.isArray(bundle.payslips)) {
+      alert('File does not look like a Payslip DB export.');
+      return;
+    }
+    if (!confirm(`Import will REPLACE all local data with ${bundle.employees.length} employees and ${bundle.payslips.length} payslips. Continue?`)) return;
+
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const t = db.transaction(['employees', 'payslips', 'settings'], 'readwrite');
+      t.objectStore('employees').clear();
+      t.objectStore('payslips').clear();
+      t.objectStore('settings').clear();
+      for (const r of bundle.employees) t.objectStore('employees').put(r);
+      for (const r of bundle.payslips) t.objectStore('payslips').put(r);
+      for (const r of (bundle.settings || [])) t.objectStore('settings').put(r);
+      t.oncomplete = () => resolve();
+      t.onerror = () => reject(t.error);
+    });
+
+    const settings = await getAllSettings();
+    applySettings(settings);
+    renderAll();
+    toast(`Imported ${bundle.employees.length} employees, ${bundle.payslips.length} payslips`);
+  };
+  input.click();
+}
+
+function applySettings(settings) {
+  if (settings.logo)         state.header.logoSrc     = settings.logo;
+  if (settings.companyName)  state.header.companyName = settings.companyName;
+  if (settings.rates)        state.rates = { ...state.rates, ...settings.rates };
+  if (Array.isArray(settings.groups) && settings.groups.length) state.groups = settings.groups;
+  if (settings.netLabel)     state.netLabel = settings.netLabel;
+  // Re-render auto labels with the loaded rates.
+  for (const row of state.lines) {
+    const def = LINE_DEFS.find(d => d.id === row.id);
+    if (def && def.auto) row.label = renderLabelTemplate(def.defaultLabel, state.rates);
+  }
+}
+
+// ============================================================
+// Boot
+// ============================================================
+async function boot() {
+  state = makeDefaultState();
+  try {
+    const settings = await getAllSettings();
+    applySettings(settings);
+  } catch (err) {
+    console.error('Settings load failed', err);
+  }
+  renderAll();
+  wire();
+  wireDelegated();
+  window.addEventListener('beforeprint', renderPayslip);
+}
+
+boot();
+</script>
+</body>
+</html>
